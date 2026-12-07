@@ -1,0 +1,3 @@
+{
+  "name":"星万象美术馆","short_name":"星万象","start_url":"/","display":"standalone","background_color":"#f4eedf","theme_color":"#14231c","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
