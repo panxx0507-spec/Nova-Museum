@@ -6,7 +6,8 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "start": "node server.js"
+    "start": "node server.js",
+    "test:smoke": "node scripts/smoke-test.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^12.2.0"
