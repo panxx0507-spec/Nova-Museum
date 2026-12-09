@@ -1,678 +1,1321 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
-<html>
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+
 <head>
-  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-  <meta http-equiv="Content-Style-Type" content="text/css">
-  <title></title>
-  <meta name="Generator" content="Cocoa HTML Writer">
-  <meta name="CocoaVersion" content="2685.6">
-  <style type="text/css">
-    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 14.0px Menlo; color: #0d0e11; -webkit-text-stroke: #0d0e11; background-color: #e6eaef}
-    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 14.0px Menlo; color: #0d0e11; -webkit-text-stroke: #0d0e11; background-color: #e6eaef; min-height: 16.0px}
-    span.s1 {font-kerning: none}
-  </style>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+
+    <title>万象野长 - 线上美术馆</title>
+
+    <style>
+
+        body { margin: 0; overflow: hidden; background-color: #050b08; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+
+        #canvas-container { width: 100vw; height: 100vh; display: block; }
+
+        
+
+        /* UI 面板样式 */
+
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+
+        
+
+        /* 提示 */
+
+        #instructions {
+
+            position: absolute; bottom: 20px; left: 20px; color: #d4af37;
+
+            font-size: 14px; opacity: 0.8; pointer-events: none; text-shadow: 1px 1px 2px #000;
+
+            transition: opacity 1s;
+
+        }
+
+
+
+        /* 返回按钮 */
+
+        #back-btn {
+
+            position: absolute; top: 20px; left: 20px; padding: 10px 20px;
+
+            background: rgba(30, 50, 40, 0.8); border: 1px solid #d4af37; color: #d4af37;
+
+            border-radius: 20px; cursor: pointer; pointer-events: auto; font-size: 14px;
+
+            backdrop-filter: blur(5px); transition: all 0.3s; z-index: 10;
+
+        }
+
+        #back-btn:hover { background: #d4af37; color: #111; }
+
+
+
+        /* 弹窗样式 */
+
+        #modal {
+
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+
+            width: 320px; background: rgba(15, 25, 20, 0.95); border: 1px solid #4a6b5d;
+
+            border-radius: 12px; padding: 25px; color: #e0e0e0; display: none;
+
+            flex-direction: column; gap: 15px; pointer-events: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+
+            backdrop-filter: blur(10px); z-index: 20;
+
+        }
+
+        #modal h2 { margin: 0 0 10px 0; font-size: 20px; color: #d4af37; text-align: center; font-weight: 300; letter-spacing: 2px;}
+
+        #modal label { font-size: 12px; color: #8c9c95; }
+
+        #modal input, #modal textarea {
+
+            width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.3); border: 1px solid #3a4b43;
+
+            color: #fff; padding: 10px; border-radius: 6px; outline: none; font-family: inherit;
+
+        }
+
+        #modal input:focus, #modal textarea:focus { border-color: #d4af37; }
+
+        #modal textarea { resize: none; height: 60px; }
+
+        #modal button {
+
+            padding: 12px; background: #d4af37; color: #111; border: none; border-radius: 6px;
+
+            font-weight: bold; cursor: pointer; letter-spacing: 1px; transition: all 0.3s;
+
+        }
+
+        #modal button:hover { background: #fce28b; }
+
+        #modal .close-btn { background: transparent; color: #888; border: none; padding: 5px; margin-top: -10px;}
+
+        #modal .close-btn:hover { color: #fff; background: transparent; }
+
+
+
+        /* 中央准星 */
+
+        #crosshair {
+
+            position: absolute; top: 50%; left: 50%; width: 6px; height: 6px;
+
+            background: rgba(212, 175, 55, 0.5); border-radius: 50%; transform: translate(-50%, -50%);
+
+            pointer-events: none; transition: transform 0.2s;
+
+        }
+
+        #crosshair.active { transform: translate(-50%, -50%) scale(1.5); background: #d4af37; }
+
+    </style>
+
+    <!-- 使用 Import Map 引入 Three.js -->
+
+    <script type="importmap">
+
+        {
+
+            "imports": {
+
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+
+            }
+
+        }
+
+    </script>
+
 </head>
+
 <body>
-<p class="p1"><span class="s1">&lt;!DOCTYPE html&gt;</span></p>
-<p class="p1"><span class="s1">&lt;html lang="zh-CN"&gt;</span></p>
-<p class="p1"><span class="s1">&lt;head&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;meta charset="UTF-8"&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;title&gt;万象野长 - 线上美术馆&lt;/title&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;style&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>body { margin: 0; overflow: hidden; background-color: #050b08; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; }</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>#canvas-container { width: 100vw; height: 100vh; display: block; }</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">        </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>/* UI 面板样式 */</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>#ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">        </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>/* 提示 */</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>#instructions {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>position: absolute; bottom: 20px; left: 20px; color: #d4af37;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>font-size: 14px; opacity: 0.8; pointer-events: none; text-shadow: 1px 1px 2px #000;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>transition: opacity 1s;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>/* 返回按钮 */</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>#back-btn {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>position: absolute; top: 20px; left: 20px; padding: 10px 20px;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>background: rgba(30, 50, 40, 0.8); border: 1px solid #d4af37; color: #d4af37;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>border-radius: 20px; cursor: pointer; pointer-events: auto; font-size: 14px;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>backdrop-filter: blur(5px); transition: all 0.3s; z-index: 10;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>#back-btn:hover { background: #d4af37; color: #111; }</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>/* 弹窗样式 */</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>#modal {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>width: 320px; background: rgba(15, 25, 20, 0.95); border: 1px solid #4a6b5d;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>border-radius: 12px; padding: 25px; color: #e0e0e0; display: none;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>flex-direction: column; gap: 15px; pointer-events: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.8);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>backdrop-filter: blur(10px); z-index: 20;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>#modal h2 { margin: 0 0 10px 0; font-size: 20px; color: #d4af37; text-align: center; font-weight: 300; letter-spacing: 2px;}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>#modal label { font-size: 12px; color: #8c9c95; }</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>#modal input, #modal textarea {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.3); border: 1px solid #3a4b43;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>color: #fff; padding: 10px; border-radius: 6px; outline: none; font-family: inherit;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>#modal input:focus, #modal textarea:focus { border-color: #d4af37; }</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>#modal textarea { resize: none; height: 60px; }</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>#modal button {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>padding: 12px; background: #d4af37; color: #111; border: none; border-radius: 6px;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>font-weight: bold; cursor: pointer; letter-spacing: 1px; transition: all 0.3s;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>#modal button:hover { background: #fce28b; }</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>#modal .close-btn { background: transparent; color: #888; border: none; padding: 5px; margin-top: -10px;}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>#modal .close-btn:hover { color: #fff; background: transparent; }</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>/* 中央准星 */</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>#crosshair {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>position: absolute; top: 50%; left: 50%; width: 6px; height: 6px;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>background: rgba(212, 175, 55, 0.5); border-radius: 50%; transform: translate(-50%, -50%);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>pointer-events: none; transition: transform 0.2s;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>#crosshair.active { transform: translate(-50%, -50%) scale(1.5); background: #d4af37; }</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;/style&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;!-- 使用 Import Map 引入 Three.js --&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;script type="importmap"&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>{</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>"imports": {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>"three": "https://unpkg.com/three@0.160.0/build/three.module.js",</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>"three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;/script&gt;</span></p>
-<p class="p1"><span class="s1">&lt;/head&gt;</span></p>
-<p class="p1"><span class="s1">&lt;body&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;div id="canvas-container"&gt;&lt;/div&gt;</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">    </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;div id="ui-layer"&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>&lt;div id="back-btn" onclick="location.reload()"&gt;↩ 返回入口&lt;/div&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>&lt;div id="instructions"&gt;WASD / 方向键移动 | 鼠标拖动视角 | 点击画框挂画&lt;/div&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>&lt;div id="crosshair"&gt;&lt;/div&gt;</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">        </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>&lt;!-- 挂画面板 --&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>&lt;div id="modal"&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>&lt;button class="close-btn" id="modal-close"&gt;✕ 关闭&lt;/button&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>&lt;h2&gt;添加画作&lt;/h2&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>&lt;div&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>&lt;label&gt;艺术家姓名&lt;/label&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>&lt;input type="text" id="input-name" value="佚名" placeholder="请输入姓名"&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>&lt;div&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>&lt;label&gt;作品简介&lt;/label&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>&lt;textarea id="input-desc" placeholder="这幅作品讲述了什么？"&gt;&lt;/textarea&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>&lt;div&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>&lt;label&gt;本轮演示作品（自动载入）&lt;/label&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>&lt;div style="font-size: 12px; color:#aaa; padding: 5px 0;"&gt;《万物生》 - 博斯风格系列&lt;/div&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>&lt;button id="btn-hang"&gt;确认挂入&lt;/button&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;script type="module"&gt;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>import * as THREE from 'three';</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// ================= 基础环境与变量 =================</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const container = document.getElementById('canvas-container');</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const scene = new THREE.Scene();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>scene.background = new THREE.Color(0x0a1510); // 极暗的墨绿色</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>scene.fog = new THREE.FogExp2(0x0a1510, 0.02);</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">        </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const renderer = new THREE.WebGLRenderer({ antialias: true });</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>renderer.setSize(window.innerWidth, window.innerHeight);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>renderer.setPixelRatio(window.devicePixelRatio);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>renderer.shadowMap.enabled = true;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>renderer.shadowMap.type = THREE.PCFSoftShadowMap;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>container.appendChild(renderer.domElement);</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// 控制</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const controls = new PointerLockControls(camera, document.body);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>scene.add(controls.getObject());</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// ================= 状态管理 =================</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>let currentRoomIndex = 0;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>let frames = []; // 当前房间的画框数据</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>let filledCount = 0;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const totalFramesPerRoom = 6;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>let portal = null;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>let activeFrame = null; // 当前点击的画框</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>let isModalOpen = false;</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// ================= 灯光 =================</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const ambientLight = new THREE.AmbientLight(0x223322, 1.5); // 幽暗环境光</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>scene.add(ambientLight);</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// 玩家的“手电筒”照明，保证画作和前方清晰</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const playerLight = new THREE.PointLight(0xd4af37, 2, 15, 2); // 暖琥珀色</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>playerLight.position.set(0, 2, 0);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>controls.getObject().add(playerLight);</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// ================= 纹理生成器 =================</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// 为了单文件运行，使用 Canvas 动态生成纹理</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>function createTexture(type) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const canvas = document.createElement('canvas');</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>canvas.width = 512; canvas.height = 512;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const ctx = canvas.getContext('2d');</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (type === 'floor') {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 陶土色与墨绿交织的地砖</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>ctx.fillStyle = '#1a2b22'; ctx.fillRect(0,0,512,512);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>for(let i=0; i&lt;20; i++) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>ctx.strokeStyle = `rgba(180, 100, 60, ${Math.random()*0.2})`;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>ctx.lineWidth = Math.random() * 5;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>ctx.beginPath();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>ctx.moveTo(Math.random()*512, Math.random()*512);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>ctx.lineTo(Math.random()*512, Math.random()*512);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>ctx.stroke();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>for(let i=0; i&lt;50; i++) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>ctx.fillStyle = 'rgba(255, 200, 100, 0.05)';</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>ctx.beginPath();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>ctx.arc(Math.random()*512, Math.random()*512, Math.random()*3, 0, Math.PI*2);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>ctx.fill();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>} else if (type === 'wall') {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 隧道墙壁，带藤蔓感</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>ctx.fillStyle = '#122019'; ctx.fillRect(0,0,512,512);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>ctx.strokeStyle = 'rgba(80, 120, 90, 0.3)';</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>for(let i=0; i&lt;10; i++) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>ctx.beginPath();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>ctx.moveTo(0, Math.random()*512);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>ctx.bezierCurveTo(256, Math.random()*512, 256, Math.random()*512, 512, Math.random()*512);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>ctx.stroke();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>} else if (type === 'art') {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 演示画作：博斯风格的荒诞生物与植物</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>ctx.fillStyle = '#2a2218'; ctx.fillRect(0,0,512,512);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 画框内侧的金边</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 20; ctx.strokeRect(10,10,492,492);</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">                </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 绘制抽象的超现实元素</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>ctx.fillStyle = '#4a6b5d'; // 墨绿</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>ctx.beginPath(); ctx.ellipse(256, 300, 100, 150, 0, 0, Math.PI*2); ctx.fill();</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">                </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>ctx.fillStyle = '#b4643c'; // 陶土</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>ctx.beginPath(); ctx.arc(200, 200, 60, 0, Math.PI*2); ctx.fill();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>ctx.beginPath(); ctx.arc(350, 400, 40, 0, Math.PI*2); ctx.fill();</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>ctx.fillStyle = '#d4af37'; // 琥珀</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>ctx.beginPath(); ctx.arc(300, 180, 30, 0, Math.PI*2); ctx.fill();</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 随机的树枝藤蔓</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>ctx.strokeStyle = '#8c6b3c'; ctx.lineWidth = 6;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>ctx.beginPath(); ctx.moveTo(100, 100); ctx.quadraticCurveTo(250, 150, 400, 100); ctx.stroke();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>}</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const texture = new THREE.CanvasTexture(canvas);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>texture.wrapS = THREE.RepeatWrapping;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>texture.wrapT = THREE.RepeatWrapping;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>texture.repeat.set(type === 'floor' ? 4 : 1, type === 'floor' ? 10 : 1);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>return texture;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const floorTex = createTexture('floor');</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const wallTex = createTexture('wall');</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const artTex = createTexture('art');</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// ================= 材质 =================</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.9, color: 0x8c9c95 });</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.8, metalness: 0.2 });</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x2c1e16, roughness: 0.7 });</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.2 });</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const terracottaMat = new THREE.MeshStandardMaterial({ color: 0xb4643c, roughness: 0.9 });</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const emptyArtMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.5 }); // 空框内部</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// ================= 场景构建器 =================</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// 1. 建造走廊</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>function buildCorridor() {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const corridorLength = 40;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const startZ = currentRoomIndex * -50;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const endZ = startZ - corridorLength;</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 地面</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const floorGeo = new THREE.PlaneGeometry(10, corridorLength + 10);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const floor = new THREE.Mesh(floorGeo, floorMat);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>floor.rotation.x = -Math.PI / 2;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>floor.position.set(0, 0, startZ - corridorLength/2);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>floor.receiveShadow = true;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>scene.add(floor);</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 左墙</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const wallGeo = new THREE.PlaneGeometry(corridorLength + 10, 8);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const leftWall = new THREE.Mesh(wallGeo, wallMat);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>leftWall.rotation.y = Math.PI / 2;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>leftWall.position.set(-5, 4, startZ - corridorLength/2);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>scene.add(leftWall);</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 右墙</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const rightWall = new THREE.Mesh(wallGeo, wallMat);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>rightWall.rotation.y = -Math.PI / 2;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>rightWall.position.set(5, 4, startZ - corridorLength/2);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>scene.add(rightWall);</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 天花板</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const ceilingGeo = new THREE.PlaneGeometry(10, corridorLength + 10);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const ceiling = new THREE.Mesh(ceilingGeo, new THREE.MeshStandardMaterial({color: 0x050a08}));</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>ceiling.rotation.x = Math.PI / 2;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>ceiling.position.set(0, 8, startZ - corridorLength/2);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>scene.add(ceiling);</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 尽头的墙</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const endWall = new THREE.Mesh(new THREE.PlaneGeometry(10, 8), wallMat);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>endWall.position.set(0, 4, endZ);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>scene.add(endWall);</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 添加一些环境光点 (萤火虫)</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>for(let i=0; i&lt;30; i++) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const lightGeo = new THREE.SphereGeometry(0.05, 4, 4);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const lightMat = new THREE.MeshBasicMaterial({ color: 0xffcc66 });</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const light = new THREE.Mesh(lightGeo, lightMat);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>light.position.set(</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>(Math.random() - 0.5) * 8,</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>Math.random() * 6 + 1,</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>startZ - Math.random() * corridorLength</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>scene.add(light);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// 2. 建造空画框 (异形)</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>function buildEmptyFrame(type, x, z, rotationY) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const group = new THREE.Group();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>group.position.set(x, 3.5, z);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>group.rotation.y = rotationY;</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 内部平整的画板区域 (用于接收作品)</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const innerGeo = new THREE.PlaneGeometry(2, 3);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const innerMesh = new THREE.Mesh(innerGeo, emptyArtMat);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>innerMesh.position.z = -0.05; // 稍微退后</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>group.add(innerMesh);</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 外框 (根据类型生成)</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>let frameMesh;</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">            </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (type === 'vine-ellipse') { // 藤蔓椭圆</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const curve = new THREE.EllipseCurve(0, 0, 1.3, 1.8, 0, 2 * Math.PI, false, 0);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const points = curve.getPoints(50);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const shape = new THREE.Shape(points);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const extrudeSettings = { depth: 0.1, bevelEnabled: true, bevelSegments: 2, steps: 2, bevelSize: 0.05, bevelThickness: 0.05 };</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>frameMesh = new THREE.Mesh(geo, darkWoodMat);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 加一些藤蔓装饰</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const vineGeo = new THREE.TorusGeometry(1.4, 0.05, 8, 50);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const vine = new THREE.Mesh(vineGeo, new THREE.MeshStandardMaterial({color: 0x4a6b5d}));</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>vine.scale.set(1, 1.3, 1);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>group.add(vine);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>}<span class="Apple-converted-space"> </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>else if (type === 'skew-window') { // 歪斜木窗</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const geo = new THREE.BoxGeometry(2.6, 3.6, 0.2);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>frameMesh = new THREE.Mesh(geo, darkWoodMat);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 添加窗棂</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const barGeo = new THREE.BoxGeometry(0.1, 3.6, 0.25);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const bar1 = new THREE.Mesh(barGeo, goldMat);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const bar2 = new THREE.Mesh(barGeo, goldMat);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>bar1.position.x = -0.6; bar2.position.x = 0.6;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>group.add(bar1, bar2);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 倾斜</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>group.rotation.z = 0.05;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>group.rotation.x = -0.05;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>else if (type === 'shell') { // 贝壳</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const geo = new THREE.CylinderGeometry(1.8, 1.8, 0.2, 32, 1, false, 0, Math.PI);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>frameMesh = new THREE.Mesh(geo, terracottaMat);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>frameMesh.rotation.x = Math.PI / 2;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>frameMesh.position.z = -0.1;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 贝壳纹理</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>for(let i=0; i&lt;5; i++) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>const ridgeGeo = new THREE.BoxGeometry(0.1, 3.2, 0.1);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>const ridge = new THREE.Mesh(ridgeGeo, goldMat);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>ridge.position.x = -1.2 + i * 0.6;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>ridge.rotation.z = (i - 2) * 0.1;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>group.add(ridge);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>else if (type === 'arch') { // 陶土拱门</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const shape = new THREE.Shape();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>shape.moveTo(-1.4, -1.8); shape.lineTo(1.4, -1.8); shape.lineTo(1.4, 1);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>shape.absarc(0, 1, 1.4, 0, Math.PI, false);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>shape.lineTo(-1.4, -1.8);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.15, bevelEnabled: false });</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>frameMesh = new THREE.Mesh(geo, terracottaMat);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>else if (type === 'cloud') { // 云朵</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 用多个球体拼接</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>frameMesh = new THREE.Group();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const cloudMat = new THREE.MeshStandardMaterial({ color: 0x557766, roughness: 1 });</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const positions = [[-1, 1, 0], [1, 1, 0], [0, 2, 0], [-0.8, -1, 0], [0.8, -1, 0], [0, -1.8, 0]];</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>positions.forEach(pos =&gt; {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.8, 16, 16), cloudMat);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>sphere.position.set(pos[0], pos[1], pos[2]);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>frameMesh.add(sphere);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>});</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>else if (type === 'crescent') { // 月牙</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const shape = new THREE.Shape();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>shape.absarc(0, 0, 1.8, 0, Math.PI * 2, false);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const hole = new THREE.Path();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>hole.absarc(0.6, 0, 1.6, 0, Math.PI * 2, true);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>shape.holes.push(hole);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.15, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05 });</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>frameMesh = new THREE.Mesh(geo, darkWoodMat);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>}</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (frameMesh &amp;&amp; frameMesh.isGroup) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>frameMesh.children.forEach(child =&gt; {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>if (child.isMesh) child.castShadow = true;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>});</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>group.add(frameMesh);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>} else if (frameMesh) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>frameMesh.castShadow = true;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>group.add(frameMesh);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>}</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 存储数据和点击事件</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>group.userData = { type, isFilled: false, innerMesh };</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">            </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 使用射线检测点击</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const hitBoxGeo = new THREE.BoxGeometry(3, 4, 0.5);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const hitBoxMat = new THREE.MeshBasicMaterial({ visible: false });</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const hitBox = new THREE.Mesh(hitBoxGeo, hitBoxMat);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>group.add(hitBox);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>hitBox.userData.frameGroup = group; // 绑定到组</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>scene.add(group);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>return group;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// 3. 生成前方发光的拱门</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>function createPortal() {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const portalGroup = new THREE.Group();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const startZ = currentRoomIndex * -50 - 40; // 走廊尽头</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>portalGroup.position.set(0, 0, startZ);</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 拱门形状</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const shape = new THREE.Shape();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>shape.moveTo(-2, 0); shape.lineTo(2, 0); shape.lineTo(2, 4);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>shape.absarc(0, 4, 2, 0, Math.PI, false);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>shape.lineTo(-2, 0);</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">            </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.5, bevelEnabled: false });</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const mat = new THREE.MeshStandardMaterial({<span class="Apple-converted-space"> </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>color: 0xffcc66,<span class="Apple-converted-space"> </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>emissive: 0xd4af37,<span class="Apple-converted-space"> </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>emissiveIntensity: 2,</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>transparent: true,</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>opacity: 0.8</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>});</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const portalMesh = new THREE.Mesh(geo, mat);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>portalGroup.add(portalMesh);</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 光晕</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const light = new THREE.PointLight(0xffcc66, 3, 15);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>light.position.set(0, 3, 1);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>portalGroup.add(light);</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>portalGroup.userData = { isPortal: true };</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">            </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 点击碰撞盒</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const hitBox = new THREE.Mesh(new THREE.BoxGeometry(4, 6, 1), new THREE.MeshBasicMaterial({visible: false}));</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>hitBox.position.set(0, 3, 0.5);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>portalGroup.add(hitBox);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>hitBox.userData.isPortal = true;</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>portalGroup.visible = false;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>scene.add(portalGroup);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>portal = portalGroup;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// 4. 初始化当前房间</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>function initRoom() {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>filledCount = 0;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 清除旧的画框</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>frames.forEach(f =&gt; scene.remove(f));</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>frames = [];</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (portal) portal.visible = false;</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const startZ = currentRoomIndex * -50;</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">            </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 建造走廊</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>buildCorridor();</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 左右各三个画框，相距 6 个单位</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const typesLeft = ['vine-ellipse', 'arch', 'crescent'];</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const typesRight = ['skew-window', 'shell', 'cloud'];</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>for (let i = 0; i &lt; 3; i++) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 左侧 (x = -4.8, 旋转朝向中间)</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const zPos = startZ - 10 - i * 8;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>frames.push(buildEmptyFrame(typesLeft[i], -4.8, zPos, Math.PI / 2));</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">                </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 右侧 (x = 4.8, 旋转朝向中间)</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>frames.push(buildEmptyFrame(typesRight[i], 4.8, zPos, -Math.PI / 2));</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>}</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 创建尽头拱门 (初始隐藏)</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>createPortal();</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 重置玩家位置到入口</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>controls.getObject().position.set(0, 2, startZ + 5);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>camera.rotation.set(0, 0, 0); // 看向正前方 (-Z)</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// ================= 交互逻辑 =================</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// 射线检测点击</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const raycaster = new THREE.Raycaster();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const mouse = new THREE.Vector2();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const crosshair = document.getElementById('crosshair');</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// 鼠标悬停/指向检测</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>function checkIntersection() {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const intersects = raycaster.intersectObjects(scene.children, true);</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">            </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>let hovered = false;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>for (let i = 0; i &lt; intersects.length; i++) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const obj = intersects[i].object;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 检查是否是画框的碰撞盒</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>if (obj.parent &amp;&amp; obj.parent.userData.type &amp;&amp; !obj.parent.userData.isFilled) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>hovered = true;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>if (!isModalOpen) crosshair.classList.add('active');</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>break;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>if (obj.userData.isPortal &amp;&amp; portal &amp;&amp; portal.visible) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>hovered = true;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>if (!isModalOpen) crosshair.classList.add('active');</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>break;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (!hovered) crosshair.classList.remove('active');</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// 点击事件</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>window.addEventListener('click', (e) =&gt; {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (isModalOpen) return; // 弹窗打开时不响应点击画框</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (e.target.closest('#ui-layer')) return; // 忽略 UI 点击</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const intersects = raycaster.intersectObjects(scene.children, true);</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>for (let i = 0; i &lt; intersects.length; i++) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const obj = intersects[i].object;</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">                </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 点击空画框</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>if (obj.parent &amp;&amp; obj.parent.userData.type &amp;&amp; !obj.parent.userData.isFilled) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>activeFrame = obj.parent;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>openModal();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>break;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>}</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">                </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 点击传送门</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>if (obj.userData.isPortal &amp;&amp; portal &amp;&amp; portal.visible) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>// 进入下一段</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>currentRoomIndex++;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>// 清空场景中的房间元素（为了简单，这里不彻底 dispose，只重置状态，实际项目需清理）</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>initRoom();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>break;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>});</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// 指针锁定</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>container.addEventListener('click', () =&gt; {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (!isModalOpen) controls.lock();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>});</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>controls.addEventListener('lock', () =&gt; {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>document.getElementById('instructions').style.opacity = '0';</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>});</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>controls.addEventListener('unlock', () =&gt; {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (!isModalOpen) document.getElementById('instructions').style.opacity = '1';</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>});</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// ================= UI 面板逻辑 =================</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const modal = document.getElementById('modal');</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const closeBtn = document.getElementById('modal-close');</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const hangBtn = document.getElementById('btn-hang');</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const inputName = document.getElementById('input-name');</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const inputDesc = document.getElementById('input-desc');</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>function openModal() {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>isModalOpen = true;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>modal.style.display = 'flex';</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>controls.unlock();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>crosshair.classList.remove('active');</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>inputName.value = "佚名";</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>inputDesc.value = "";</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>function closeModal() {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>isModalOpen = false;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>modal.style.display = 'none';</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>activeFrame = null;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>closeBtn.addEventListener('click', closeModal);</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>hangBtn.addEventListener('click', () =&gt; {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (activeFrame) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 在画框内挂上作品</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const innerMesh = activeFrame.userData.innerMesh;</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">                </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 更换材质为演示画作</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const artMat = new THREE.MeshStandardMaterial({<span class="Apple-converted-space"> </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>map: artTex,<span class="Apple-converted-space"> </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>roughness: 0.4,</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>metalness: 0.1</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>});</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>innerMesh.material = artMat;</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">                </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 给画框加一点自发光，表示已填充</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>innerMesh.material.emissive = new THREE.Color(0x222200);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>innerMesh.material.emissiveIntensity = 0.5;</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>activeFrame.userData.isFilled = true;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>filledCount++;</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>// 检查是否全部挂满</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>if (filledCount &gt;= totalFramesPerRoom) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>if (portal) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                        </span>portal.visible = true;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                        </span>// 播放一个小动画（可以用 Tween，这里简单显示）</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>closeModal();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>controls.lock(); // 重新锁定鼠标</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>});</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// ================= 移动控制 (键盘) =================</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const keys = { w: false, a: false, s: false, d: false, ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false };</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const moveSpeed = 0.15;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const turnSpeed = 0.03;</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>document.addEventListener('keydown', (e) =&gt; {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (e.key in keys) keys[e.key] = true;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>});</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>document.addEventListener('keyup', (e) =&gt; {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (e.key in keys) keys[e.key] = false;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>});</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>function updateMovement() {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (!controls.isLocked) return;</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const obj = controls.getObject();</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 前后移动</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (keys.w || keys.ArrowUp) controls.moveForward(moveSpeed);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (keys.s || keys.ArrowDown) controls.moveForward(-moveSpeed);</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">            </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 左右平移 (相比 A/D 转向，平移在走廊里更容易操作，如果你想要转向，请改用 controls.rotateY)</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 这里为了符合直觉：A/D 是左右平移，方向键左右是转向</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (keys.a) controls.moveRight(-moveSpeed);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (keys.d) controls.moveRight(moveSpeed);</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 转向 (方向键)</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (keys.ArrowLeft) obj.rotation.y += turnSpeed;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (keys.ArrowRight) obj.rotation.y -= turnSpeed;</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 限制高度和活动范围 (防止穿模)</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>obj.position.y = 2; // 视线高度</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 保持在走廊内</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const startZ = currentRoomIndex * -50;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const endZ = startZ - 40;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (obj.position.z &gt; startZ + 5) obj.position.z = startZ + 5;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (obj.position.z &lt; endZ + 2) obj.position.z = endZ + 2;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (obj.position.x &lt; -4) obj.position.x = -4;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (obj.position.x &gt; 4) obj.position.x = 4;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// ================= 渲染循环 =================</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>const clock = new THREE.Clock();</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>function animate() {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>requestAnimationFrame(animate);</span></p>
-<p class="p2"><span class="s1"><span class="Apple-converted-space">            </span></span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const delta = clock.getDelta();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>const time = clock.getElapsedTime();</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>updateMovement();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>checkIntersection();</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 动态效果：光点缓慢漂浮 (如果实现了的话可以在这里更新)</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>// 传送门微弱的呼吸灯效果</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>if (portal &amp;&amp; portal.visible) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>const portalLight = portal.children.find(c =&gt; c.isPointLight);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>if (portalLight) {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                    </span>portalLight.intensity = 2 + Math.sin(time * 3) * 1.5;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">                </span>}</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>}</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>renderer.render(scene, camera);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>}</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// ================= 启动 =================</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>initRoom();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>animate();</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>// 窗口大小调整</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>window.addEventListener('resize', () =&gt; {</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>camera.aspect = window.innerWidth / window.innerHeight;</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>camera.updateProjectionMatrix();</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">            </span>renderer.setSize(window.innerWidth, window.innerHeight);</span></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">        </span>});</span></p>
-<p class="p2"><span class="s1"></span><br></p>
-<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>&lt;/script&gt;</span></p>
-<p class="p1"><span class="s1">&lt;/body&gt;</span></p>
-<p class="p1"><span class="s1">&lt;/html&gt;</span></p>
+
+    <div id="canvas-container"></div>
+
+    
+
+    <div id="ui-layer">
+
+        <div id="back-btn" onclick="location.reload()">↩ 返回入口</div>
+
+        <div id="instructions">WASD / 方向键移动 | 鼠标拖动视角 | 点击画框挂画</div>
+
+        <div id="crosshair"></div>
+
+        
+
+        <!-- 挂画面板 -->
+
+        <div id="modal">
+
+            <button class="close-btn" id="modal-close">✕ 关闭</button>
+
+            <h2>添加画作</h2>
+
+            <div>
+
+                <label>艺术家姓名</label>
+
+                <input type="text" id="input-name" value="佚名" placeholder="请输入姓名">
+
+            </div>
+
+            <div>
+
+                <label>作品简介</label>
+
+                <textarea id="input-desc" placeholder="这幅作品讲述了什么？"></textarea>
+
+            </div>
+
+            <div>
+
+                <label>本轮演示作品（自动载入）</label>
+
+                <div style="font-size: 12px; color:#aaa; padding: 5px 0;">《万物生》 - 博斯风格系列</div>
+
+            </div>
+
+            <button id="btn-hang">确认挂入</button>
+
+        </div>
+
+    </div>
+
+
+
+    <script type="module">
+
+        import * as THREE from 'three';
+
+        import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+
+
+        // ================= 基础环境与变量 =================
+
+        const container = document.getElementById('canvas-container');
+
+        const scene = new THREE.Scene();
+
+        scene.background = new THREE.Color(0x0a1510); // 极暗的墨绿色
+
+        scene.fog = new THREE.FogExp2(0x0a1510, 0.02);
+
+
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+
+        
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        renderer.setPixelRatio(window.devicePixelRatio);
+
+        renderer.shadowMap.enabled = true;
+
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        container.appendChild(renderer.domElement);
+
+
+
+        // 控制
+
+        const controls = new PointerLockControls(camera, document.body);
+
+        scene.add(controls.getObject());
+
+
+
+        // ================= 状态管理 =================
+
+        let currentRoomIndex = 0;
+
+        let frames = []; // 当前房间的画框数据
+
+        let filledCount = 0;
+
+        const totalFramesPerRoom = 6;
+
+        let portal = null;
+
+        let activeFrame = null; // 当前点击的画框
+
+        let isModalOpen = false;
+
+
+
+        // ================= 灯光 =================
+
+        const ambientLight = new THREE.AmbientLight(0x223322, 1.5); // 幽暗环境光
+
+        scene.add(ambientLight);
+
+
+
+        // 玩家的“手电筒”照明，保证画作和前方清晰
+
+        const playerLight = new THREE.PointLight(0xd4af37, 2, 15, 2); // 暖琥珀色
+
+        playerLight.position.set(0, 2, 0);
+
+        controls.getObject().add(playerLight);
+
+
+
+        // ================= 纹理生成器 =================
+
+        // 为了单文件运行，使用 Canvas 动态生成纹理
+
+        function createTexture(type) {
+
+            const canvas = document.createElement('canvas');
+
+            canvas.width = 512; canvas.height = 512;
+
+            const ctx = canvas.getContext('2d');
+
+
+
+            if (type === 'floor') {
+
+                // 陶土色与墨绿交织的地砖
+
+                ctx.fillStyle = '#1a2b22'; ctx.fillRect(0,0,512,512);
+
+                for(let i=0; i<20; i++) {
+
+                    ctx.strokeStyle = `rgba(180, 100, 60, ${Math.random()*0.2})`;
+
+                    ctx.lineWidth = Math.random() * 5;
+
+                    ctx.beginPath();
+
+                    ctx.moveTo(Math.random()*512, Math.random()*512);
+
+                    ctx.lineTo(Math.random()*512, Math.random()*512);
+
+                    ctx.stroke();
+
+                }
+
+                for(let i=0; i<50; i++) {
+
+                    ctx.fillStyle = 'rgba(255, 200, 100, 0.05)';
+
+                    ctx.beginPath();
+
+                    ctx.arc(Math.random()*512, Math.random()*512, Math.random()*3, 0, Math.PI*2);
+
+                    ctx.fill();
+
+                }
+
+            } else if (type === 'wall') {
+
+                // 隧道墙壁，带藤蔓感
+
+                ctx.fillStyle = '#122019'; ctx.fillRect(0,0,512,512);
+
+                ctx.strokeStyle = 'rgba(80, 120, 90, 0.3)';
+
+                for(let i=0; i<10; i++) {
+
+                    ctx.beginPath();
+
+                    ctx.moveTo(0, Math.random()*512);
+
+                    ctx.bezierCurveTo(256, Math.random()*512, 256, Math.random()*512, 512, Math.random()*512);
+
+                    ctx.stroke();
+
+                }
+
+            } else if (type === 'art') {
+
+                // 演示画作：博斯风格的荒诞生物与植物
+
+                ctx.fillStyle = '#2a2218'; ctx.fillRect(0,0,512,512);
+
+                // 画框内侧的金边
+
+                ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 20; ctx.strokeRect(10,10,492,492);
+
+                
+
+                // 绘制抽象的超现实元素
+
+                ctx.fillStyle = '#4a6b5d'; // 墨绿
+
+                ctx.beginPath(); ctx.ellipse(256, 300, 100, 150, 0, 0, Math.PI*2); ctx.fill();
+
+                
+
+                ctx.fillStyle = '#b4643c'; // 陶土
+
+                ctx.beginPath(); ctx.arc(200, 200, 60, 0, Math.PI*2); ctx.fill();
+
+                ctx.beginPath(); ctx.arc(350, 400, 40, 0, Math.PI*2); ctx.fill();
+
+
+
+                ctx.fillStyle = '#d4af37'; // 琥珀
+
+                ctx.beginPath(); ctx.arc(300, 180, 30, 0, Math.PI*2); ctx.fill();
+
+
+
+                // 随机的树枝藤蔓
+
+                ctx.strokeStyle = '#8c6b3c'; ctx.lineWidth = 6;
+
+                ctx.beginPath(); ctx.moveTo(100, 100); ctx.quadraticCurveTo(250, 150, 400, 100); ctx.stroke();
+
+            }
+
+
+
+            const texture = new THREE.CanvasTexture(canvas);
+
+            texture.wrapS = THREE.RepeatWrapping;
+
+            texture.wrapT = THREE.RepeatWrapping;
+
+            texture.repeat.set(type === 'floor' ? 4 : 1, type === 'floor' ? 10 : 1);
+
+            return texture;
+
+        }
+
+
+
+        const floorTex = createTexture('floor');
+
+        const wallTex = createTexture('wall');
+
+        const artTex = createTexture('art');
+
+
+
+        // ================= 材质 =================
+
+        const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.9, color: 0x8c9c95 });
+
+        const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.8, metalness: 0.2 });
+
+        const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x2c1e16, roughness: 0.7 });
+
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.2 });
+
+        const terracottaMat = new THREE.MeshStandardMaterial({ color: 0xb4643c, roughness: 0.9 });
+
+        const emptyArtMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.5 }); // 空框内部
+
+
+
+        // ================= 场景构建器 =================
+
+
+
+        // 1. 建造走廊
+
+        function buildCorridor() {
+
+            const corridorLength = 40;
+
+            const startZ = currentRoomIndex * -50;
+
+            const endZ = startZ - corridorLength;
+
+
+
+            // 地面
+
+            const floorGeo = new THREE.PlaneGeometry(10, corridorLength + 10);
+
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+
+            floor.rotation.x = -Math.PI / 2;
+
+            floor.position.set(0, 0, startZ - corridorLength/2);
+
+            floor.receiveShadow = true;
+
+            scene.add(floor);
+
+
+
+            // 左墙
+
+            const wallGeo = new THREE.PlaneGeometry(corridorLength + 10, 8);
+
+            const leftWall = new THREE.Mesh(wallGeo, wallMat);
+
+            leftWall.rotation.y = Math.PI / 2;
+
+            leftWall.position.set(-5, 4, startZ - corridorLength/2);
+
+            scene.add(leftWall);
+
+
+
+            // 右墙
+
+            const rightWall = new THREE.Mesh(wallGeo, wallMat);
+
+            rightWall.rotation.y = -Math.PI / 2;
+
+            rightWall.position.set(5, 4, startZ - corridorLength/2);
+
+            scene.add(rightWall);
+
+
+
+            // 天花板
+
+            const ceilingGeo = new THREE.PlaneGeometry(10, corridorLength + 10);
+
+            const ceiling = new THREE.Mesh(ceilingGeo, new THREE.MeshStandardMaterial({color: 0x050a08}));
+
+            ceiling.rotation.x = Math.PI / 2;
+
+            ceiling.position.set(0, 8, startZ - corridorLength/2);
+
+            scene.add(ceiling);
+
+
+
+            // 尽头的墙
+
+            const endWall = new THREE.Mesh(new THREE.PlaneGeometry(10, 8), wallMat);
+
+            endWall.position.set(0, 4, endZ);
+
+            scene.add(endWall);
+
+
+
+            // 添加一些环境光点 (萤火虫)
+
+            for(let i=0; i<30; i++) {
+
+                const lightGeo = new THREE.SphereGeometry(0.05, 4, 4);
+
+                const lightMat = new THREE.MeshBasicMaterial({ color: 0xffcc66 });
+
+                const light = new THREE.Mesh(lightGeo, lightMat);
+
+                light.position.set(
+
+                    (Math.random() - 0.5) * 8,
+
+                    Math.random() * 6 + 1,
+
+                    startZ - Math.random() * corridorLength
+
+                );
+
+                scene.add(light);
+
+            }
+
+        }
+
+
+
+        // 2. 建造空画框 (异形)
+
+        function buildEmptyFrame(type, x, z, rotationY) {
+
+            const group = new THREE.Group();
+
+            group.position.set(x, 3.5, z);
+
+            group.rotation.y = rotationY;
+
+
+
+            // 内部平整的画板区域 (用于接收作品)
+
+            const innerGeo = new THREE.PlaneGeometry(2, 3);
+
+            const innerMesh = new THREE.Mesh(innerGeo, emptyArtMat);
+
+            innerMesh.position.z = -0.05; // 稍微退后
+
+            group.add(innerMesh);
+
+
+
+            // 外框 (根据类型生成)
+
+            let frameMesh;
+
+            
+
+            if (type === 'vine-ellipse') { // 藤蔓椭圆
+
+                const curve = new THREE.EllipseCurve(0, 0, 1.3, 1.8, 0, 2 * Math.PI, false, 0);
+
+                const points = curve.getPoints(50);
+
+                const shape = new THREE.Shape(points);
+
+                const extrudeSettings = { depth: 0.1, bevelEnabled: true, bevelSegments: 2, steps: 2, bevelSize: 0.05, bevelThickness: 0.05 };
+
+                const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+
+                frameMesh = new THREE.Mesh(geo, darkWoodMat);
+
+                // 加一些藤蔓装饰
+
+                const vineGeo = new THREE.TorusGeometry(1.4, 0.05, 8, 50);
+
+                const vine = new THREE.Mesh(vineGeo, new THREE.MeshStandardMaterial({color: 0x4a6b5d}));
+
+                vine.scale.set(1, 1.3, 1);
+
+                group.add(vine);
+
+            } 
+
+            else if (type === 'skew-window') { // 歪斜木窗
+
+                const geo = new THREE.BoxGeometry(2.6, 3.6, 0.2);
+
+                frameMesh = new THREE.Mesh(geo, darkWoodMat);
+
+                // 添加窗棂
+
+                const barGeo = new THREE.BoxGeometry(0.1, 3.6, 0.25);
+
+                const bar1 = new THREE.Mesh(barGeo, goldMat);
+
+                const bar2 = new THREE.Mesh(barGeo, goldMat);
+
+                bar1.position.x = -0.6; bar2.position.x = 0.6;
+
+                group.add(bar1, bar2);
+
+                // 倾斜
+
+                group.rotation.z = 0.05;
+
+                group.rotation.x = -0.05;
+
+            }
+
+            else if (type === 'shell') { // 贝壳
+
+                const geo = new THREE.CylinderGeometry(1.8, 1.8, 0.2, 32, 1, false, 0, Math.PI);
+
+                frameMesh = new THREE.Mesh(geo, terracottaMat);
+
+                frameMesh.rotation.x = Math.PI / 2;
+
+                frameMesh.position.z = -0.1;
+
+                // 贝壳纹理
+
+                for(let i=0; i<5; i++) {
+
+                    const ridgeGeo = new THREE.BoxGeometry(0.1, 3.2, 0.1);
+
+                    const ridge = new THREE.Mesh(ridgeGeo, goldMat);
+
+                    ridge.position.x = -1.2 + i * 0.6;
+
+                    ridge.rotation.z = (i - 2) * 0.1;
+
+                    group.add(ridge);
+
+                }
+
+            }
+
+            else if (type === 'arch') { // 陶土拱门
+
+                const shape = new THREE.Shape();
+
+                shape.moveTo(-1.4, -1.8); shape.lineTo(1.4, -1.8); shape.lineTo(1.4, 1);
+
+                shape.absarc(0, 1, 1.4, 0, Math.PI, false);
+
+                shape.lineTo(-1.4, -1.8);
+
+                const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.15, bevelEnabled: false });
+
+                frameMesh = new THREE.Mesh(geo, terracottaMat);
+
+            }
+
+            else if (type === 'cloud') { // 云朵
+
+                // 用多个球体拼接
+
+                frameMesh = new THREE.Group();
+
+                const cloudMat = new THREE.MeshStandardMaterial({ color: 0x557766, roughness: 1 });
+
+                const positions = [[-1, 1, 0], [1, 1, 0], [0, 2, 0], [-0.8, -1, 0], [0.8, -1, 0], [0, -1.8, 0]];
+
+                positions.forEach(pos => {
+
+                    const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.8, 16, 16), cloudMat);
+
+                    sphere.position.set(pos[0], pos[1], pos[2]);
+
+                    frameMesh.add(sphere);
+
+                });
+
+            }
+
+            else if (type === 'crescent') { // 月牙
+
+                const shape = new THREE.Shape();
+
+                shape.absarc(0, 0, 1.8, 0, Math.PI * 2, false);
+
+                const hole = new THREE.Path();
+
+                hole.absarc(0.6, 0, 1.6, 0, Math.PI * 2, true);
+
+                shape.holes.push(hole);
+
+                const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.15, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05 });
+
+                frameMesh = new THREE.Mesh(geo, darkWoodMat);
+
+            }
+
+
+
+            if (frameMesh && frameMesh.isGroup) {
+
+                frameMesh.children.forEach(child => {
+
+                    if (child.isMesh) child.castShadow = true;
+
+                });
+
+                group.add(frameMesh);
+
+            } else if (frameMesh) {
+
+                frameMesh.castShadow = true;
+
+                group.add(frameMesh);
+
+            }
+
+
+
+            // 存储数据和点击事件
+
+            group.userData = { type, isFilled: false, innerMesh };
+
+            
+
+            // 使用射线检测点击
+
+            const hitBoxGeo = new THREE.BoxGeometry(3, 4, 0.5);
+
+            const hitBoxMat = new THREE.MeshBasicMaterial({ visible: false });
+
+            const hitBox = new THREE.Mesh(hitBoxGeo, hitBoxMat);
+
+            group.add(hitBox);
+
+            hitBox.userData.frameGroup = group; // 绑定到组
+
+
+
+            scene.add(group);
+
+            return group;
+
+        }
+
+
+
+        // 3. 生成前方发光的拱门
+
+        function createPortal() {
+
+            const portalGroup = new THREE.Group();
+
+            const startZ = currentRoomIndex * -50 - 40; // 走廊尽头
+
+            portalGroup.position.set(0, 0, startZ);
+
+
+
+            // 拱门形状
+
+            const shape = new THREE.Shape();
+
+            shape.moveTo(-2, 0); shape.lineTo(2, 0); shape.lineTo(2, 4);
+
+            shape.absarc(0, 4, 2, 0, Math.PI, false);
+
+            shape.lineTo(-2, 0);
+
+            
+
+            const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.5, bevelEnabled: false });
+
+            const mat = new THREE.MeshStandardMaterial({ 
+
+                color: 0xffcc66, 
+
+                emissive: 0xd4af37, 
+
+                emissiveIntensity: 2,
+
+                transparent: true,
+
+                opacity: 0.8
+
+            });
+
+            const portalMesh = new THREE.Mesh(geo, mat);
+
+            portalGroup.add(portalMesh);
+
+
+
+            // 光晕
+
+            const light = new THREE.PointLight(0xffcc66, 3, 15);
+
+            light.position.set(0, 3, 1);
+
+            portalGroup.add(light);
+
+
+
+            portalGroup.userData = { isPortal: true };
+
+            
+
+            // 点击碰撞盒
+
+            const hitBox = new THREE.Mesh(new THREE.BoxGeometry(4, 6, 1), new THREE.MeshBasicMaterial({visible: false}));
+
+            hitBox.position.set(0, 3, 0.5);
+
+            portalGroup.add(hitBox);
+
+            hitBox.userData.isPortal = true;
+
+
+
+            portalGroup.visible = false;
+
+            scene.add(portalGroup);
+
+            portal = portalGroup;
+
+        }
+
+
+
+        // 4. 初始化当前房间
+
+        function initRoom() {
+
+            filledCount = 0;
+
+            // 清除旧的画框
+
+            frames.forEach(f => scene.remove(f));
+
+            frames = [];
+
+            if (portal) portal.visible = false;
+
+
+
+            const startZ = currentRoomIndex * -50;
+
+            
+
+            // 建造走廊
+
+            buildCorridor();
+
+
+
+            // 左右各三个画框，相距 6 个单位
+
+            const typesLeft = ['vine-ellipse', 'arch', 'crescent'];
+
+            const typesRight = ['skew-window', 'shell', 'cloud'];
+
+
+
+            for (let i = 0; i < 3; i++) {
+
+                // 左侧 (x = -4.8, 旋转朝向中间)
+
+                const zPos = startZ - 10 - i * 8;
+
+                frames.push(buildEmptyFrame(typesLeft[i], -4.8, zPos, Math.PI / 2));
+
+                
+
+                // 右侧 (x = 4.8, 旋转朝向中间)
+
+                frames.push(buildEmptyFrame(typesRight[i], 4.8, zPos, -Math.PI / 2));
+
+            }
+
+
+
+            // 创建尽头拱门 (初始隐藏)
+
+            createPortal();
+
+
+
+            // 重置玩家位置到入口
+
+            controls.getObject().position.set(0, 2, startZ + 5);
+
+            camera.rotation.set(0, 0, 0); // 看向正前方 (-Z)
+
+        }
+
+
+
+        // ================= 交互逻辑 =================
+
+
+
+        // 射线检测点击
+
+        const raycaster = new THREE.Raycaster();
+
+        const mouse = new THREE.Vector2();
+
+        const crosshair = document.getElementById('crosshair');
+
+
+
+        // 鼠标悬停/指向检测
+
+        function checkIntersection() {
+
+            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+
+            const intersects = raycaster.intersectObjects(scene.children, true);
+
+            
+
+            let hovered = false;
+
+            for (let i = 0; i < intersects.length; i++) {
+
+                const obj = intersects[i].object;
+
+                // 检查是否是画框的碰撞盒
+
+                if (obj.parent && obj.parent.userData.type && !obj.parent.userData.isFilled) {
+
+                    hovered = true;
+
+                    if (!isModalOpen) crosshair.classList.add('active');
+
+                    break;
+
+                }
+
+                if (obj.userData.isPortal && portal && portal.visible) {
+
+                    hovered = true;
+
+                    if (!isModalOpen) crosshair.classList.add('active');
+
+                    break;
+
+                }
+
+            }
+
+            if (!hovered) crosshair.classList.remove('active');
+
+        }
+
+
+
+        // 点击事件
+
+        window.addEventListener('click', (e) => {
+
+            if (isModalOpen) return; // 弹窗打开时不响应点击画框
+
+            if (e.target.closest('#ui-layer')) return; // 忽略 UI 点击
+
+
+
+            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+
+            const intersects = raycaster.intersectObjects(scene.children, true);
+
+
+
+            for (let i = 0; i < intersects.length; i++) {
+
+                const obj = intersects[i].object;
+
+                
+
+                // 点击空画框
+
+                if (obj.parent && obj.parent.userData.type && !obj.parent.userData.isFilled) {
+
+                    activeFrame = obj.parent;
+
+                    openModal();
+
+                    break;
+
+                }
+
+                
+
+                // 点击传送门
+
+                if (obj.userData.isPortal && portal && portal.visible) {
+
+                    // 进入下一段
+
+                    currentRoomIndex++;
+
+                    // 清空场景中的房间元素（为了简单，这里不彻底 dispose，只重置状态，实际项目需清理）
+
+                    initRoom();
+
+                    break;
+
+                }
+
+            }
+
+        });
+
+
+
+        // 指针锁定
+
+        container.addEventListener('click', () => {
+
+            if (!isModalOpen) controls.lock();
+
+        });
+
+
+
+        controls.addEventListener('lock', () => {
+
+            document.getElementById('instructions').style.opacity = '0';
+
+        });
+
+
+
+        controls.addEventListener('unlock', () => {
+
+            if (!isModalOpen) document.getElementById('instructions').style.opacity = '1';
+
+        });
+
+
+
+        // ================= UI 面板逻辑 =================
+
+        const modal = document.getElementById('modal');
+
+        const closeBtn = document.getElementById('modal-close');
+
+        const hangBtn = document.getElementById('btn-hang');
+
+        const inputName = document.getElementById('input-name');
+
+        const inputDesc = document.getElementById('input-desc');
+
+
+
+        function openModal() {
+
+            isModalOpen = true;
+
+            modal.style.display = 'flex';
+
+            controls.unlock();
+
+            crosshair.classList.remove('active');
+
+            inputName.value = "佚名";
+
+            inputDesc.value = "";
+
+        }
+
+
+
+        function closeModal() {
+
+            isModalOpen = false;
+
+            modal.style.display = 'none';
+
+            activeFrame = null;
+
+        }
+
+
+
+        closeBtn.addEventListener('click', closeModal);
+
+
+
+        hangBtn.addEventListener('click', () => {
+
+            if (activeFrame) {
+
+                // 在画框内挂上作品
+
+                const innerMesh = activeFrame.userData.innerMesh;
+
+                
+
+                // 更换材质为演示画作
+
+                const artMat = new THREE.MeshStandardMaterial({ 
+
+                    map: artTex, 
+
+                    roughness: 0.4,
+
+                    metalness: 0.1
+
+                });
+
+                innerMesh.material = artMat;
+
+                
+
+                // 给画框加一点自发光，表示已填充
+
+                innerMesh.material.emissive = new THREE.Color(0x222200);
+
+                innerMesh.material.emissiveIntensity = 0.5;
+
+
+
+                activeFrame.userData.isFilled = true;
+
+                filledCount++;
+
+
+
+                // 检查是否全部挂满
+
+                if (filledCount >= totalFramesPerRoom) {
+
+                    if (portal) {
+
+                        portal.visible = true;
+
+                        // 播放一个小动画（可以用 Tween，这里简单显示）
+
+                    }
+
+                }
+
+            }
+
+            closeModal();
+
+            controls.lock(); // 重新锁定鼠标
+
+        });
+
+
+
+        // ================= 移动控制 (键盘) =================
+
+        const keys = { w: false, a: false, s: false, d: false, ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false };
+
+        const moveSpeed = 0.15;
+
+        const turnSpeed = 0.03;
+
+
+
+        document.addEventListener('keydown', (e) => {
+
+            if (e.key in keys) keys[e.key] = true;
+
+        });
+
+        document.addEventListener('keyup', (e) => {
+
+            if (e.key in keys) keys[e.key] = false;
+
+        });
+
+
+
+        function updateMovement() {
+
+            if (!controls.isLocked) return;
+
+
+
+            const obj = controls.getObject();
+
+
+
+            // 前后移动
+
+            if (keys.w || keys.ArrowUp) controls.moveForward(moveSpeed);
+
+            if (keys.s || keys.ArrowDown) controls.moveForward(-moveSpeed);
+
+            
+
+            // 左右平移 (相比 A/D 转向，平移在走廊里更容易操作，如果你想要转向，请改用 controls.rotateY)
+
+            // 这里为了符合直觉：A/D 是左右平移，方向键左右是转向
+
+            if (keys.a) controls.moveRight(-moveSpeed);
+
+            if (keys.d) controls.moveRight(moveSpeed);
+
+
+
+            // 转向 (方向键)
+
+            if (keys.ArrowLeft) obj.rotation.y += turnSpeed;
+
+            if (keys.ArrowRight) obj.rotation.y -= turnSpeed;
+
+
+
+            // 限制高度和活动范围 (防止穿模)
+
+            obj.position.y = 2; // 视线高度
+
+            // 保持在走廊内
+
+            const startZ = currentRoomIndex * -50;
+
+            const endZ = startZ - 40;
+
+            if (obj.position.z > startZ + 5) obj.position.z = startZ + 5;
+
+            if (obj.position.z < endZ + 2) obj.position.z = endZ + 2;
+
+            if (obj.position.x < -4) obj.position.x = -4;
+
+            if (obj.position.x > 4) obj.position.x = 4;
+
+        }
+
+
+
+        // ================= 渲染循环 =================
+
+        const clock = new THREE.Clock();
+
+
+
+        function animate() {
+
+            requestAnimationFrame(animate);
+
+            
+
+            const delta = clock.getDelta();
+
+            const time = clock.getElapsedTime();
+
+
+
+            updateMovement();
+
+            checkIntersection();
+
+
+
+            // 动态效果：光点缓慢漂浮 (如果实现了的话可以在这里更新)
+
+            // 传送门微弱的呼吸灯效果
+
+            if (portal && portal.visible) {
+
+                const portalLight = portal.children.find(c => c.isPointLight);
+
+                if (portalLight) {
+
+                    portalLight.intensity = 2 + Math.sin(time * 3) * 1.5;
+
+                }
+
+            }
+
+
+
+            renderer.render(scene, camera);
+
+        }
+
+
+
+        // ================= 启动 =================
+
+        initRoom();
+
+        animate();
+
+
+
+        // 窗口大小调整
+
+        window.addEventListener('resize', () => {
+
+            camera.aspect = window.innerWidth / window.innerHeight;
+
+            camera.updateProjectionMatrix();
+
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+        });
+
+
+
+    </script>
+
 </body>
+
 </html>
