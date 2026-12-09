@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>线上美术馆 · 极简高级</title>
+  <!-- 引入字体，提升高级感 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600&display=swap" rel="stylesheet">
+  <style>
+    /* 全局重置与基础 */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #0e0e0e;
+      color: #f0f0f0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    /* 主容器 */
+    .gallery {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 2rem;
+    }
+
+    /* 导航栏 - 极简，固定在顶部但背景透明，滚动后微妙变化 */
+    .nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 1.8rem 2.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 100;
+      mix-blend-mode: difference; /* 让文字在明暗背景上都能看清，高级感 */
+      color: white;
+      pointer-events: none; /* 让点击穿透，但内部元素需要恢复 */
+    }
+
+    .nav * {
+      pointer-events: auto;
+    }
+
+    .logo {
+      font-size: 1.2rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      font-weight: 500;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 3rem;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: inherit;
+      font-size: 0.85rem;
+      font-weight: 400;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transition: opacity 0.3s ease;
+    }
+
+    .nav-links a:hover {
+      opacity: 0.6;
+    }
+
+    /* 主视觉区域 / 首屏 */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 6rem 0 4rem;
+      position: relative;
+    }
+
+    .hero-subtitle {
+      font-size: 0.9rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: #aaa;
+      margin-bottom: 1.5rem;
+      font-weight: 400;
+      opacity: 0;
+      animation: fadeInUp 1s ease forwards;
+    }
+
+    .hero-title {
+      font-size: clamp(3rem, 10vw, 8rem);
+      font-weight: 300;
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+      max-width: 1100px;
+      margin-bottom: 2rem;
+      color: #fff;
+      opacity: 0;
+      animation: fadeInUp 1s ease 0.15s forwards;
+    }
+
+    .hero-title span {
+      display: block;
+      font-weight: 300;
+    }
+
+    .hero-desc {
+      font-size: 1.1rem;
+      color: #b0b0b0;
+      max-width: 500px;
+      margin-bottom: 2.5rem;
+      opacity: 0;
+      animation: fadeInUp 1s ease 0.3s forwards;
+      font-weight: 300;
+    }
+
+    .hero-cta {
+      display: flex;
+      gap: 2rem;
+      opacity: 0;
+      animation: fadeInUp 1s ease 0.45s forwards;
+    }
+
+    .btn {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.3);
+      color: #fff;
+      padding: 1rem 2.2rem;
+      font-size: 0.85rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.4s ease;
+      text-decoration: none;
+      font-weight: 400;
+      border-radius: 0;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .btn:hover {
+      background: #fff;
+      color: #0e0e0e;
+      border-color: #fff;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #ccc;
+    }
+
+    .btn-outline:hover {
+      background: rgba(255,255,255,0.05);
+      border-color: #fff;
+      color: #fff;
+    }
+
+    /* 装饰性滚动提示 */
+    .scroll-hint {
+      position: absolute;
+      bottom: 2.5rem;
+      right: 2.5rem;
+      writing-mode: vertical-rl;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      color: #555;
+      text-transform: uppercase;
+      opacity: 0;
+      animation: fadeIn 1.2s ease 1s forwards;
+    }
+
+    /* 展览区块 */
+    .section {
+      padding: 8rem 0;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 3.5rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .section-title {
+      font-size: 2rem;
+      font-weight: 300;
+      letter-spacing: -0.01em;
+      color: #fff;
+    }
+
+    .section-link {
+      text-decoration: none;
+      color: #888;
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transition: color 0.3s ease;
+    }
+
+    .section-link:hover {
+      color: #fff;
+    }
+
+    /* 艺术品网格 - 使用 CSS Grid，间距大，留白多 */
+    .art-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 3rem 2rem;
+    }
+
+    .art-card {
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
+      will-change: transform;
+    }
+
+    .art-card:hover {
+      transform: translateY(-6px);
+    }
+
+    .art-image-wrapper {
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 4 / 5;
+      background: #1a1a1a;
+      margin-bottom: 1.5rem;
+    }
+
+    .art-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.7s cubic-bezier(0.2, 0.9, 0.3, 1);
+      filter: grayscale(15%) brightness(0.9);
+      display: block;
+    }
+
+    .art-card:hover .art-image {
+      transform: scale(1.03);
+      filter: grayscale(0%) brightness(1);
+    }
+
+    /* 模拟加载占位图样式，提升质感 */
+    .art-image-wrapper::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #1e1e1e 0%, #2a2a2a 100%);
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .art-image-wrapper.loaded::before {
+      opacity: 0;
+    }
+
+    .art-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .art-title {
+      font-size: 1.1rem;
+      font-weight: 400;
+      color: #fff;
+      letter-spacing: 0.02em;
+    }
+
+    .art-artist {
+      font-size: 0.85rem;
+      color: #8a8a8a;
+      font-weight: 300;
+      letter-spacing: 0.03em;
+    }
+
+    .art-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.5rem;
+      font-size: 0.75rem;
+      color: #5a5a5a;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* 精选展览区块 - 大图展示 */
+    .featured {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .featured-item {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+      align-items: center;
+      padding: 3rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+    }
+
+    .featured-item:last-child {
+      border-bottom: none;
+    }
+
+    .featured-item.reverse {
+      direction: rtl;
+    }
+
+    .featured-item.reverse .featured-content {
+      direction: ltr;
+    }
+
+    .featured-image-wrapper {
+      overflow: hidden;
+      aspect-ratio: 16 / 10;
+      background: #1a1a1a;
+    }
+
+    .featured-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.8s cubic-bezier(0.2, 0.9, 0.3, 1);
+      filter: brightness(0.85) contrast(1.05);
+    }
+
+    .featured-item:hover .featured-image {
+      transform: scale(1.02);
+    }
+
+    .featured-content h3 {
+      font-size: 1.8rem;
+      font-weight: 300;
+      margin-bottom: 1rem;
+      color: #fff;
+      letter-spacing: -0.01em;
+    }
+
+    .featured-content p {
+      color: #a0a0a0;
+      font-weight: 300;
+      margin-bottom: 2rem;
+      font-size: 0.95rem;
+      line-height: 1.7;
+      max-width: 90%;
+    }
+
+    .featured-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #777;
+      border-bottom: 1px solid #333;
+      padding-bottom: 0.3rem;
+      margin-bottom: 1rem;
+    }
+
+    /* 艺术家介绍区块 */
+    .artists-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 3rem;
+      margin-top: 2rem;
+    }
+
+    .artist-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .artist-portrait {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      object-fit: cover;
+      filter: grayscale(100%) brightness(0.8);
+      transition: filter 0.4s ease, transform 0.4s ease;
+      margin-bottom: 1.5rem;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .artist-item:hover .artist-portrait {
+      filter: grayscale(0%) brightness(1);
+      transform: scale(1.02);
+    }
+
+    .artist-name {
+      font-size: 1rem;
+      font-weight: 400;
+      color: #fff;
+      margin-bottom: 0.3rem;
+    }
+
+    .artist-specialty {
+      font-size: 0.75rem;
+      color: #6a6a6a;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* 页脚 */
+    .footer {
+      padding: 5rem 0 3rem;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 3rem;
+    }
+
+    .footer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 2rem;
+    }
+
+    .footer-brand {
+      font-size: 1.2rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      font-weight: 500;
+      color: #fff;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 4rem;
+      flex-wrap: wrap;
+    }
+
+    .footer-column {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .footer-column h4 {
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #666;
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+    }
+
+    .footer-column a {
+      color: #aaa;
+      text-decoration: none;
+      font-size: 0.85rem;
+      transition: color 0.3s;
+      font-weight: 300;
+    }
+
+    .footer-column a:hover {
+      color: #fff;
+    }
+
+    .footer-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #444;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding-top: 2rem;
+      border-top: 1px solid rgba(255,255,255,0.03);
+    }
+
+    /* 动画 */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* 滚动时元素出现的动画 (通过 Intersection Observer 添加类) */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.9s cubic-bezier(0.2, 0.9, 0.3, 1), transform 0.9s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* 响应式 */
+    @media (max-width: 768px) {
+      .gallery {
+        padding: 0 1.5rem;
+      }
+
+      .nav {
+        padding: 1.5rem 1.5rem;
+      }
+
+      .nav-links {
+        gap: 1.5rem;
+      }
+
+      .hero {
+        padding: 5rem 0 3rem;
+      }
+
+      .hero-title {
+        font-size: 2.8rem;
+      }
+
+      .featured-item {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+
+      .featured-item.reverse {
+        direction: ltr;
+      }
+
+      .featured-content p {
+        max-width: 100%;
+      }
+
+      .section {
+        padding: 5rem 0;
+      }
+
+      .art-grid {
+        gap: 2rem 1rem;
+      }
+
+      .footer-links {
+        gap: 2rem;
+      }
+
+      .scroll-hint {
+        display: none;
+      }
+    }
+
+    /* 自定义鼠标悬浮细节 */
+    ::selection {
+      background: #fff;
+      color: #0e0e0e;
+    }
+
+    /* 平滑滚动 */
+    html {
+      scroll-behavior: smooth;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 导航栏 -->
+  <nav class="nav">
+    <a href="#" class="logo">LUMIÈRE</a>
+    <div class="nav-links">
+      <a href="#collection">收藏</a>
+      <a href="#exhibitions">展览</a>
+      <a href="#artists">艺术家</a>
+      <a href="#about">关于</a>
+    </div>
+  </nav>
+
+  <!-- 主视觉区域 -->
+  <header class="hero">
+    <div class="hero-subtitle">线上美术馆 · 沉浸式体验</div>
+    <h1 class="hero-title">
+      <span>静谧的</span>
+      <span>凝视</span>
+    </h1>
+    <p class="hero-desc">在数字空间中探索当代艺术的深度与温度。精选馆藏，不间断展览。</p>
+    <div class="hero-cta">
+      <a href="#collection" class="btn">进入展厅</a>
+      <a href="#about" class="btn btn-outline">了解更多</a>
+    </div>
+    <div class="scroll-hint">向下滚动</div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="gallery">
+
+    <!-- 收藏区块 -->
+    <section id="collection" class="section">
+      <div class="section-header reveal">
+        <h2 class="section-title">精选收藏</h2>
+        <a href="#" class="section-link">查看全部</a>
+      </div>
+
+      <div class="art-grid">
+        <!-- 艺术品卡片 1 -->
+        <div class="art-card reveal">
+          <div class="art-image-wrapper">
+            <!-- 使用高质量占位图片，实际项目中可替换为真实艺术品图片 -->
+            <img class="art-image" src="https://images.unsplash.com/photo-1578301978162-7aae4d755744?w=800&q=80&auto=format&fit=crop" alt="无题·蓝" loading="lazy" onload="this.parentElement.classList.add('loaded')">
+          </div>
+          <div class="art-info">
+            <h3 class="art-title">无题·蓝</h3>
+            <p class="art-artist">张洹 · 2024</p>
+            <div class="art-meta">
+              <span>布面油画</span>
+              <span>120 × 150 cm</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 艺术品卡片 2 -->
+        <div class="art-card reveal">
+          <div class="art-image-wrapper">
+            <img class="art-image" src="https://images.unsplash.com/photo-1580136608260-4eb11f4b4b5b?w=800&q=80&auto=format&fit=crop" alt="蚀刻记忆" loading="lazy" onload="this.parentElement.classList.add('loaded')">
+          </div>
+          <div class="art-info">
+            <h3 class="art-title">蚀刻记忆</h3>
+            <p class="art-artist">李禹焕 · 2023</p>
+            <div class="art-meta">
+              <span>混合媒材</span>
+              <span>80 × 100 cm</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 艺术品卡片 3 -->
+        <div class="art-card reveal">
+          <div class="art-image-wrapper">
+            <img class="art-image" src="https://images.unsplash.com/photo-1549282075-8c3b6b1b5b1b?w=800&q=80&auto=format&fit=crop" alt="光的间隙" loading="lazy" onload="this.parentElement.classList.add('loaded')">
+          </div>
+          <div class="art-info">
+            <h3 class="art-title">光的间隙</h3>
+            <p class="art-artist">草间弥生 · 2024</p>
+            <div class="art-meta">
+              <span>丙烯</span>
+              <span>60 × 60 cm</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 艺术品卡片 4 -->
+        <div class="art-card reveal">
+          <div class="art-image-wrapper">
+            <img class="art-image" src="https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=800&q=80&auto=format&fit=crop" alt="沉默的风景" loading="lazy" onload="this.parentElement.classList.add('loaded')">
+          </div>
+          <div class="art-info">
+            <h3 class="art-title">沉默的风景</h3>
+            <p class="art-artist">刘小东 · 2022</p>
+            <div class="art-meta">
+              <span>布面油画</span>
+              <span>150 × 200 cm</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 展览区块 - 大图特色 -->
+    <section id="exhibitions" class="section">
+      <div class="section-header reveal">
+        <h2 class="section-title">当前展览</h2>
+        <a href="#" class="section-link">所有展览</a>
+      </div>
+
+      <div class="featured">
+        <!-- 特色展览1 -->
+        <div class="featured-item reveal">
+          <div class="featured-image-wrapper">
+            <img class="featured-image" src="https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=1200&q=80&auto=format&fit=crop" alt="无形之形" loading="lazy">
+          </div>
+          <div class="featured-content">
+            <span class="featured-tag">展览中 · 2025.03 – 2025.08</span>
+            <h3>无形之形</h3>
+            <p>透过光影与空间的交错，探索物质与精神的边界。本次展览汇集了来自12位国际艺术家的装置与影像作品，在虚实之间构建一场静谧的对话。</p>
+            <a href="#" class="btn btn-outline" style="align-self: flex-start;">查看详情</a>
+          </div>
+        </div>
+
+        <!-- 特色展览2，反向排列 -->
+        <div class="featured-item reverse reveal">
+          <div class="featured-image-wrapper">
+            <img class="featured-image" src="https://images.unsplash.com/photo-1577083552431-6e5fd01aa342?w=1200&q=80&auto=format&fit=crop" alt="静默的轰鸣" loading="lazy">
+          </div>
+          <div class="featured-content">
+            <span class="featured-tag">即将开幕 · 2025.09 – 2026.01</span>
+            <h3>静默的轰鸣</h3>
+            <p>当代绘画中的色彩与力量。展出包括张恩利、王光乐等艺术家的近期创作，在极简的构图中释放强烈的情感张力。</p>
+            <a href="#" class="btn btn-outline" style="align-self: flex-start;">了解更多</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 艺术家区块 -->
+    <section id="artists" class="section">
+      <div class="section-header reveal">
+        <h2 class="section-title">合作艺术家</h2>
+        <a href="#" class="section-link">全部艺术家</a>
+      </div>
+
+      <div class="artists-grid">
+        <div class="artist-item reveal">
+          <img class="artist-portrait" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&q=80&auto=format&fit=crop" alt="艺术家肖像" loading="lazy">
+          <h4 class="artist-name">李禹焕</h4>
+          <span class="artist-specialty">物派 · 绘画</span>
+        </div>
+        <div class="artist-item reveal">
+          <img class="artist-portrait" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&q=80&auto=format&fit=crop" alt="艺术家肖像" loading="lazy">
+          <h4 class="artist-name">张洹</h4>
+          <span class="artist-specialty">行为 · 雕塑</span>
+        </div>
+        <div class="artist-item reveal">
+          <img class="artist-portrait" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&q=80&auto=format&fit=crop" alt="艺术家肖像" loading="lazy">
+          <h4 class="artist-name">草间弥生</h4>
+          <span class="artist-specialty">波普 · 装置</span>
+        </div>
+        <div class="artist-item reveal">
+          <img class="artist-portrait" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&q=80&auto=format&fit=crop" alt="艺术家肖像" loading="lazy">
+          <h4 class="artist-name">刘小东</h4>
+          <span class="artist-specialty">写实 · 油画</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 关于区块，简短的介绍 -->
+    <section id="about" class="section" style="padding-bottom: 4rem;">
+      <div class="reveal" style="max-width: 700px;">
+        <h2 class="section-title" style="margin-bottom: 2rem;">关于美术馆</h2>
+        <p style="color: #a0a0a0; font-weight: 300; font-size: 1.05rem; line-height: 1.8; margin-bottom: 2rem;">
+          Lumière 线上美术馆致力于打破物理空间的限制，呈现当代艺术最纯粹的样貌。我们与全球艺术家、策展人合作，通过数字媒介传递作品的质感与观念。在这里，每一次凝视都是一场私密的对话。
+        </p>
+        <p style="color: #666; font-weight: 300; font-size: 0.9rem; letter-spacing: 0.02em;">
+          所有馆藏均可高清缩放观赏，部分作品提供艺术家访谈与创作手记。
+        </p>
+      </div>
+    </section>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+      <div class="footer-top">
+        <div class="footer-brand">LUMIÈRE</div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>参观</h4>
+            <a href="#">虚拟展厅</a>
+            <a href="#">导览预约</a>
+            <a href="#">无障碍</a>
+          </div>
+          <div class="footer-column">
+            <h4>资源</h4>
+            <a href="#">出版物</a>
+            <a href="#">艺术商店</a>
+            <a href="#">教育项目</a>
+          </div>
+          <div class="footer-column">
+            <h4>关注</h4>
+            <a href="#">Instagram</a>
+            <a href="#">微信</a>
+            <a href="#">Newsletter</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2025 LUMIÈRE 线上美术馆</span>
+        <span>沪ICP备 12345678号</span>
+      </div>
+    </footer>
+
+  </main>
+
+  <!-- 简单的滚动出现动画 -->
+  <script>
+    (function() {
+      // 使用 Intersection Observer 为 .reveal 元素添加 visible 类
+      const revealElements = document.querySelectorAll('.reveal');
+
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('visible');
+              // 一旦出现，停止观察，保持可见
+              observer.unobserve(entry.target);
+            }
+          });
+        }, {
+          threshold: 0.15,
+          rootMargin: '0px 0px -40px 0px' // 稍微提前触发，体验更好
+        });
+
+        revealElements.forEach(el => observer.observe(el));
+      } else {
+        // 降级：如果浏览器不支持，则直接显示所有元素
+        revealElements.forEach(el => el.classList.add('visible'));
+      }
+
+      // 给所有图片添加加载完成类，用于可能的占位效果，这里已经通过内联 onload 处理
+      // 但为了稳健，也监听 load 事件
+      const images = document.querySelectorAll('.art-image');
+      images.forEach(img => {
+        if (img.complete) {
+          img.parentElement.classList.add('loaded');
+        } else {
+          img.addEventListener('load', function() {
+            this.parentElement.classList.add('loaded');
+          });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
